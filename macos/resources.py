@@ -9,6 +9,11 @@ def write(name, data):
 def compact(obj):
     return json.dumps(obj, separators=(",",":"))
 css="\n".join(read("ui/"+k+".css") for k in "ui style chrome sites design widgets".split())
+# The body's data-skin used to recolor every descendant <i>, including all
+# earlier samples in the picker. Match each swatch only against its own button.
+# Keep the shared Windows resources untouched and reuse their color values.
+css=re.sub(r"\[data-skin=([\w-]+)\] i(?=\{--wa:)", r".skins button[data-skin=\1] > i", css)
+css=css.replace(":is(#clock,.clocks,.weekDemo)", ":is(#clock,.clocks,.weekDemo,.focusDemo)")
 js="\n;\n".join([read("macos/bridge.js")]+[read("ui/"+k+".js") for k in "ui chrome sites design widgets style".split()])
 html=read("ui/index.html").replace("/* klever-styles */",css+"\n"+read("macos/mac.css"))
 js=js.replace("Windows x64 · WebView2","macOS · WebKit").replace("Архив WebView2","Открыть «Загрузки»")
@@ -21,6 +26,14 @@ js=js.replace("if(layer.motion)traceStroke(layer);","if(layer.motion)requestAnim
 js=js.replace("new ResizeObserver(fitTabs)", "new ResizeObserver(()=>requestAnimationFrame(fitTabs))")
 js=js.replace('if(document.hidden)return;','if(document.hidden&&!force)return;')
 js=js.replace("Данные на этом ПК","Данные на этом Mac").replace("Bahnschrift","Avenir Next").replace("Segoe UI Variable","-apple-system")
+# A WebKit color well may send live input without a final change when a
+# panel is replaced. Keep the last preview in the existing debounced profile.
+js=js.replace('if(el.type!=="range"&&el.type!=="color")save();', 'if(el.type!=="range")save();')
+js=js.replace('if(e.target.dataset.edge){editOutline(e.target);return}',
+              'if(e.target.dataset.edge){editOutline(e.target);if(e.target.type==="color")save();return}')
+# Share the background setting with live previews, including after a panel rebuild.
+js=js.replace('box.style.setProperty("--alpha",p.clockAlpha/100);',
+              'document.body.style.setProperty("--widget-alpha",p.clockAlpha/100);')
 html=html.replace("<!-- klever-code -->",'<script nonce="KLEVER_NONCE">'+js+'</script>')
 write("index.html",html)
 # WebKit URL filters use a small ASCII-only regexp grammar. Never turn an

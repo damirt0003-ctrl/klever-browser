@@ -28,3 +28,14 @@ button,input[type=checkbox],select { -webkit-appearance:none }
 #drag {min-width:48px}
 body:not(.web) #toast { z-index:50 }
 #panel pre { white-space:pre-wrap; overflow-wrap:anywhere }
+
+/* Match the face in the picker to the home widget. "Theme" follows the
+   contrast-adjusted accent, whereas a fixed skin survives theme changes. */
+body #clock, #panel .clocks, #panel .weekDemo {
+ --alpha:var(--widget-alpha,.52); --face:rgba(7,18,35,var(--alpha));
+}
+body[data-skin=theme] :is(#clock,.clocks) .watch time { color:var(--accent) }
+body:not([data-skin=theme]) :is(#clock,.weekDemo) .week { --onFill:#07111d }
+body:not([data-skin=theme]) .focusDemo {
+ --grad:linear-gradient(125deg,var(--wa),var(--wb)); --onFill:#07111d; color:var(--wa);
+}
