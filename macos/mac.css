@@ -39,3 +39,6 @@ body:not([data-skin=theme]) :is(#clock,.weekDemo) .week { --onFill:#07111d }
 body:not([data-skin=theme]) .focusDemo {
  --grad:linear-gradient(125deg,var(--wa),var(--wb)); --onFill:#07111d; color:var(--wa);
 }
+/* Fit the second city, seconds, AM/PM and the weekday inside the clock face.
+   The original narrow-window rules can still collapse the date. */
+#clock .watch.world { width:max-content; max-width:none }

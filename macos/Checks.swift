@@ -221,6 +221,7 @@ extension Browser {
             $('[data-key=seconds]').click();$('[data-key=hour12]').click();
             return Object.keys(clockNames).length===6 && !!$('#clock time em') && !!$('#clock time sup')
             """)
+        try await checkAppearance()
         try await expect(
             "Calendar and memo",
             """
