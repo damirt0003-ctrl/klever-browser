@@ -137,9 +137,35 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         }
         t.pending = false
         let v = t.view ?? makePage(t)
-        applyShield(t, url)
+        configureMainPage(t, url)
         v.load(URLRequest(url: url))
         if selected === t { window.makeFirstResponder(v) }
+    }
+    // Google Search serves a text-only conversion card to the bare WKWebView
+    // user agent even when all content rules are off. Keep the WebKit platform
+    // and engine tokens and advertise desktop compatibility only on Search.
+    static func desktopSearchAgent(_ base: String) -> String? {
+        guard !base.contains("Safari/"),
+            let token = base.split(separator: " ").first(where: { $0.hasPrefix("AppleWebKit/") }),
+            let engine = token.split(separator: "/").last, engine.first?.isNumber == true
+        else { return nil }
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return base + " Version/\(version.majorVersion).\(version.minorVersion) Safari/\(engine) Klever/1.0"
+    }
+    static func isDesktopSearch(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https", url.port == nil || url.port == 443,
+            let host = url.host?.lowercased(),
+            ["www.google.com", "google.com", "www.google.kz", "google.kz"].contains(host)
+        else { return false }
+        return ["", "/", "/search", "/webhp"].contains(url.path)
+    }
+    func configureMainPage(_ t: Tab, _ url: URL) {
+        // Reset on navigation away, including redirects and history traversal.
+        // The compatibility choice never adds a site to the shield's exceptions.
+        let agent = Self.isDesktopSearch(url) ? searchUserAgent : nil
+        // WebKit may expose an unset custom user agent as an empty string.
+        if let view = t.view, (view.customUserAgent ?? "") != (agent ?? "") { view.customUserAgent = agent }
+        applyShield(t, url)
     }
     func makePage(_ t: Tab) -> WKWebView {
         let config = WKWebViewConfiguration()
@@ -225,7 +251,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
             return
         }
         t.safeGET = a.request.httpMethod == "GET"
-        applyShield(t, url)
+        configureMainPage(t, url)
         reply(.allow)
     }
     func webView(
@@ -236,7 +262,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
             reply(.allow)
             return
         }
-        if response.isForMainFrame, let u = response.response.url, let t = tab(v) { applyShield(t, u) }
+        if response.isForMainFrame, let u = response.response.url, let t = tab(v) { configureMainPage(t, u) }
         let disposition =
             (response.response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Disposition") ?? ""
         reply(!response.canShowMIMEType || disposition.lowercased().hasPrefix("attachment") ? .download : .allow)

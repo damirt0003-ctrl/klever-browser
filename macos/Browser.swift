@@ -41,7 +41,7 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
         Bundle.main.bundleIdentifier?.hasSuffix(".check") == true
         ? "--all"
         : CommandLine.arguments.first(where: {
-            ["--smoke", "--frames", "--bench", "--all", "--startup-check"].contains($0)
+            ["--smoke", "--frames", "--bench", "--all", "--startup-check", "--google-check"].contains($0)
         }) ?? ""
     var test: Bool { !mode.isEmpty }
     lazy var profile: URL =
@@ -53,6 +53,7 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
     var wallpaper: URL { profile.appendingPathComponent("wallpaper.jpg") }
     lazy var siteData: WKWebsiteDataStore = test ? .nonPersistent() : .default()
     var settings = Object(), history = [Object](), transfers = [Object]()
+    var searchUserAgent: String?
     var blocked = true, exceptions = [String]()
     var filters = [WKContentRuleList](), installing = true, shieldError = ""
     lazy var filterInfo =
@@ -325,6 +326,7 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
         switch cmd {
         case "uiError": issue(s)
         case "ready":
+            searchUserAgent = Self.desktopSearchAgent(s)
             ready = true
             if test {
                 log("UI · ready")
@@ -358,7 +360,7 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
         case "welcome": greet()
         case "about":
             send([
-                "about": "1.0.0 · Mac",
+                "about": "1.0.0 · Mac · сборка " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"),
                 "runtime": Bundle(for: WKWebView.self).infoDictionary?["CFBundleVersion"] as? String ?? "Safari",
                 "notices": [
                     "Клевер для macOS":

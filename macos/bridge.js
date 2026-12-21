@@ -3,7 +3,11 @@
 let receiveNative;
 const chrome = {webview: {
   addEventListener(name, fn) { if (name === "message") receiveNative = fn; },
-  postMessage({cmd, arg}) { window.webkit.messageHandlers.klever.postMessage({cmd, arg:arg ?? null}); }
+  postMessage({cmd, arg}) {
+    // Only the trusted local shell reports the platform's default WebKit UA.
+    if (cmd === "ready") arg = navigator.userAgent;
+    window.webkit.messageHandlers.klever.postMessage({cmd, arg:arg ?? null});
+  }
 }};
 window.kleverReceive = message => receiveNative({data:message});
 window.addEventListener("error", e => chrome.webview.postMessage({cmd:"uiError",arg:e.message+" · "+e.lineno}));

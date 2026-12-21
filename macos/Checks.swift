@@ -33,7 +33,16 @@ extension Browser {
                 try check(painted && cover == nil, "Launch and splash dismissal")
                 log("UI mounted: \(painted)")
                 try check(filters.count == 8 && shieldError.isEmpty, "WebKit content lists")
-                if mode == "--all" || mode == "--smoke" { try await checkUI() }
+                if mode == "--google-check" {
+                    try await checkGoogleCard()
+                    try check(issues.isEmpty, "No script or bridge errors")
+                    complete("PASS")
+                    return
+                }
+                if mode == "--all" || mode == "--smoke" {
+                    try checkSearchPolicy()
+                    try await checkUI()
+                }
                 if mode == "--all" || mode == "--frames" {
                     if try await js("return document.hidden") as? Bool == true {
                         issue("Frames unavailable while window is hidden")
